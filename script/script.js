@@ -6,6 +6,7 @@ document.addEventListener("DOMContentLoaded", () => {
     const formAnswers = document.querySelector("#formAnswers");
     const prevButton = document.querySelector("#prev");
     const nextButton = document.querySelector("#next");
+    const sendButton = document.querySelector("#send");
 
     const questions = [
         {
@@ -83,10 +84,12 @@ document.addEventListener("DOMContentLoaded", () => {
     ];
 
     let numberQuestion = 0;
+    const finalAnswers = [];
 
     btnOpenModal.addEventListener("click", () => {
         modalBlock.classList.add('d-block');
         numberQuestion = 0;
+        finalAnswers.length = 0;
         playTest();
     });
 
@@ -102,7 +105,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
                 formAnswers.innerHTML += `
                     <div class="answers-item d-flex flex-column">
-                        <input type="${questions[index].type}" id="answerItem${i}" name="answer" class="d-none">
+                        <input type="${questions[index].type}" id="answerItem${i}" name="answer" class="d-none" value="${burgerName}">
                         <label for="answerItem${i}" class="d-flex flex-column justify-content-between">
                             <img class="answerImg" src="${burgerImg}" alt="burger">
                             <span>${burgerName}</span>
@@ -114,32 +117,89 @@ document.addEventListener("DOMContentLoaded", () => {
 
         const renderQuestions = (indexQuestion) => {
             formAnswers.innerHTML = '';
-            questionTitle.textContent = `${questions[indexQuestion].question}`;
-            renderAnswers(indexQuestion);
 
-            if (numberQuestion === 0) {
-                prevButton.classList.add('d-none');
-            } else {
-                prevButton.classList.remove('d-none');
-            }
+            switch (true) {
+                case (numberQuestion === 0):
+                    questionTitle.textContent = `${questions[indexQuestion].question}`;
+                    renderAnswers(indexQuestion);
+                    nextButton.classList.remove('d-none');
+                    prevButton.classList.add('d-none');
+                    sendButton.classList.add('d-none');
+                    break;
 
-            if (numberQuestion === questions.length - 1) {
-                nextButton.classList.add('d-none');
-            } else {
-                nextButton.classList.remove('d-none');
+                case (numberQuestion > 0 && numberQuestion <= questions.length - 1):
+                    questionTitle.textContent = `${questions[indexQuestion].question}`;
+                    renderAnswers(indexQuestion);
+                    nextButton.classList.remove('d-none');
+                    prevButton.classList.remove('d-none');
+                    sendButton.classList.add('d-none');
+                    break;
+
+                case (numberQuestion === questions.length):
+                    questionTitle.textContent = 'Введіть номер телефону';
+                    nextButton.classList.add('d-none');
+                    prevButton.classList.add('d-none');
+                    sendButton.classList.remove('d-none');
+                    formAnswers.innerHTML = `
+                        <div class="form-group">
+                            <label for="numberPhone">Ваш номер телефону:</label>
+                            <input type="phone" class="form-control" id="numberPhone" name="numberPhone">
+                        </div>
+                    `;
+                    break;
+
+                case (numberQuestion === questions.length + 1):
+                    questionTitle.textContent = '';
+                    nextButton.classList.add('d-none');
+                    prevButton.classList.add('d-none');
+                    sendButton.classList.add('d-none');
+                    formAnswers.textContent = 'Дякую за вибір! Наш менеджер з вами зв\'яжеться.';
+                    setTimeout(() => {
+                        modalBlock.classList.remove('d-block');
+                    }, 2000);
+                    break;
             }
         };
 
         renderQuestions(numberQuestion);
     };
 
+    const checkAnswers = () => {
+        const obj = {};
+
+        const inputs = [...formAnswers.elements]
+            .filter((elem) => elem.checked || elem.id === 'numberPhone');
+
+        inputs.forEach((elem, index) => {
+            switch (true) {
+                case (numberQuestion >= 0 && numberQuestion <= questions.length - 1):
+                    obj[`${index}_${questions[numberQuestion].question}`] = elem.value;
+                    break;
+
+                case (numberQuestion === questions.length):
+                    obj[elem.name] = elem.value;
+                    break;
+            }
+        });
+
+        finalAnswers.push(obj);
+        console.log(finalAnswers);
+    };
+
     nextButton.addEventListener("click", () => {
+        checkAnswers();
         numberQuestion++;
         playTest();
     });
 
     prevButton.addEventListener("click", () => {
         numberQuestion--;
+        playTest();
+    });
+
+    sendButton.addEventListener("click", () => {
+        checkAnswers();
+        numberQuestion++;
         playTest();
     });
 });
